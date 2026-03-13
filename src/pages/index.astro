@@ -1,17 +1,436 @@
 ---
-
+const featureLines = [
+  "sponsor roll with the actual link",
+  "a five-minute coffee break recap",
+  "the most important points Theo made",
+  "Theo's jokes at the end",
+  "always signed off with Cya nerds.",
+];
 ---
 
 <html lang="en">
-	<head>
-		<meta charset="utf-8" />
-		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-		<link rel="icon" href="/favicon.ico" />
-		<meta name="viewport" content="width=device-width" />
-		<meta name="generator" content={Astro.generator} />
-		<title>Astro</title>
-	</head>
-	<body>
-		<h1>Astro</h1>
-	</body>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width" />
+    <meta name="generator" content={Astro.generator} />
+    <meta
+      name="description"
+      content="Theo Browne upload alerts, transcript summaries, and email digests in a five-minute coffee break."
+    />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" href="/favicon.ico" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=IBM+Plex+Mono:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <main class="shell">
+      <section class="column">
+        <h1>Theo uploads. You get the brief.</h1>
+        <p class="lede">
+         
+        </p>
+
+        <form class="signup" id="signup-form">
+          <label class="sr-only" for="email">Email</label>
+          <input id="email" name="email" type="email" placeholder="theo@inbox.gg" required />
+          <button type="submit">Join</button>
+        </form>
+
+        <p class="status" id="signup-status" aria-live="polite">
+          Join the list and the next Theo upload lands in your inbox.
+        </p>
+
+        <nav class="notes" aria-label="Digest contents">
+          {featureLines.map((line) => (
+            <a href="#stack">{line}</a>
+          ))}
+        </nav>
+
+      </section>
+
+      <footer class="footer">
+        <p class="footer-stack">
+          made with <a href="https://astro.build" target="_blank" rel="noopener noreferrer">astro</a> + <a href="https://convex.dev" target="_blank" rel="noopener noreferrer">convex</a> + <a href="https://resend.com" target="_blank" rel="noopener noreferrer">resend</a>
+        </p>
+        <a href="https://x.com/MuhammadAnas707" target="_blank" rel="noopener noreferrer" class="footer-by" aria-label="Made by Effie on X">
+          <span>Made by Effie</span>
+          <svg class="x-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/>
+          </svg>
+        </a>
+      </footer>
+
+      <div id="toast" class="toast" role="alert" aria-live="polite" hidden>
+        <p class="toast-title" id="toast-title">Check your inbox</p>
+        <p class="toast-body" id="toast-body">We sent a confirmation email. Reply to it to start receiving updates.</p>
+        <button type="button" class="toast-dismiss" aria-label="Dismiss">×</button>
+      </div>
+    </main>
+
+    <script>
+      const form = document.querySelector("#signup-form");
+      const status = document.querySelector("#signup-status");
+      const toast = document.querySelector("#toast");
+      let toastTimeout;
+
+      function showToast() {
+        toast?.removeAttribute("hidden");
+        clearTimeout(toastTimeout);
+        toastTimeout = setTimeout(() => hideToast(), 8000);
+      }
+
+      function hideToast() {
+        toast?.setAttribute("hidden", "");
+      }
+
+      toast?.querySelector(".toast-dismiss")?.addEventListener("click", () => {
+        hideToast();
+        clearTimeout(toastTimeout);
+      });
+
+      const params = new URLSearchParams(window.location.search);
+      if (params.get("confirmed") === "1") {
+        const title = toast?.querySelector("#toast-title");
+        const body = toast?.querySelector("#toast-body");
+        if (title) title.textContent = "You're confirmed";
+        if (body) body.textContent = "Check your inbox for the latest digest.";
+        showToast();
+        window.history.replaceState({}, "", window.location.pathname);
+      }
+
+      form?.addEventListener("submit", async (event) => {
+        event.preventDefault();
+
+        const formData = new FormData(form);
+        const email = String(formData.get("email") ?? "").trim();
+
+        status.textContent = "Joining...";
+
+        try {
+          const response = await fetch("/api/subscribe", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({ email }),
+          });
+
+          const payload = await response.json();
+
+          if (!response.ok) {
+            throw new Error(payload.error ?? "Could not subscribe right now.");
+          }
+
+          form.reset();
+          status.textContent = payload.message ?? "You're in.";
+          if (payload.needsConfirmation) showToast();
+        } catch (error) {
+          status.textContent =
+            error instanceof Error ? error.message : "Could not subscribe right now.";
+        }
+      });
+    </script>
+  </body>
 </html>
+
+<style>
+  :root {
+    --bg: #211c25;
+    --bg-soft: rgba(255, 255, 255, 0.04);
+    --text: #f7f1ec;
+    --muted: rgba(247, 241, 236, 0.63);
+    --line: rgba(247, 241, 236, 0.12);
+    --accent: #efe1c2;
+  }
+
+  * {
+    box-sizing: border-box;
+  }
+
+  html,
+  body {
+    margin: 0;
+    min-height: 100%;
+    background: var(--bg);
+    color: var(--text);
+  }
+
+  body {
+    font-family: "IBM Plex Mono", monospace;
+    overflow-x: hidden;
+  }
+
+  .shell {
+    min-height: 100vh;
+    display: grid;
+    place-items: center;
+    padding: 32px 20px;
+    position: relative;
+  }
+
+  .footer {
+    position: absolute;
+    bottom: 24px;
+    right: 24px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 8px;
+  }
+
+  .footer-stack,
+  .footer-by {
+    color: var(--muted);
+    font-size: 0.8rem;
+    margin: 0;
+  }
+
+  .footer-stack a {
+    color: inherit;
+    text-decoration: none;
+    transition: color 160ms ease;
+  }
+
+  .footer-stack a:hover {
+    color: var(--text);
+  }
+
+  .footer-by {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    text-decoration: none;
+    transition: color 160ms ease;
+  }
+
+  .footer-by:hover {
+    color: var(--text);
+  }
+
+  .x-icon {
+    width: 16px;
+    height: 16px;
+  }
+
+  .column {
+    width: min(100%, 560px);
+    display: grid;
+    gap: 20px;
+    animation: rise 520ms ease-out both;
+  }
+
+  .eyebrow,
+  .notes a,
+  .stack span,
+  .status {
+    color: var(--muted);
+  }
+
+  .eyebrow {
+    margin: 0;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    font-size: 0.76rem;
+  }
+
+  h1 {
+    margin: 0;
+    font-family: "Instrument Serif", serif;
+    font-size: clamp(3.2rem, 10vw, 5.2rem);
+    font-weight: 400;
+    line-height: 0.92;
+    max-width: 10ch;
+  }
+
+  .lede {
+    margin: 0;
+    max-width: 53ch;
+    line-height: 1.8;
+    color: rgba(247, 241, 236, 0.82);
+  }
+
+  .signup {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 10px;
+    align-items: stretch;
+  }
+
+  .signup input,
+  .signup button {
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    font: inherit;
+    background: var(--bg-soft);
+    color: var(--text);
+    padding: 14px 18px;
+    transition:
+      border-color 180ms ease,
+      background 180ms ease,
+      transform 180ms ease;
+  }
+
+  .signup input:focus,
+  .signup button:focus,
+  .notes a:focus {
+    outline: none;
+    border-color: rgba(239, 225, 194, 0.7);
+    box-shadow: 0 0 0 1px rgba(239, 225, 194, 0.4);
+  }
+
+  .signup input::placeholder {
+    color: rgba(247, 241, 236, 0.36);
+  }
+
+  .signup button {
+    cursor: pointer;
+    background: rgba(239, 225, 194, 0.14);
+  }
+
+  .signup button:hover {
+    transform: translateY(-1px);
+    background: rgba(239, 225, 194, 0.22);
+  }
+
+  .status {
+    margin: -4px 0 0;
+    min-height: 1.5rem;
+    font-size: 0.9rem;
+  }
+
+  .notes {
+    display: grid;
+    gap: 10px;
+    padding-top: 12px;
+  }
+
+  .notes a {
+    width: fit-content;
+    text-decoration: none;
+    font-size: 1rem;
+    transition:
+      color 160ms ease,
+      transform 160ms ease;
+  }
+
+  .notes a:hover {
+    color: var(--text);
+    transform: translateX(4px);
+  }
+
+  .stack {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding-top: 18px;
+  }
+
+  .stack span {
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 8px 12px;
+    font-size: 0.8rem;
+    letter-spacing: 0.04em;
+    text-transform: lowercase;
+  }
+
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  .toast {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%) translateY(120%);
+    width: min(90%, 420px);
+    padding: 16px 44px 16px 20px;
+    background: var(--bg-soft);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+    z-index: 100;
+    transition: transform 320ms ease;
+  }
+
+  .toast:not([hidden]) {
+    transform: translateX(-50%) translateY(0);
+  }
+
+  .toast-title {
+    margin: 0 0 4px;
+    font-weight: 500;
+    color: var(--text);
+  }
+
+  .toast-body {
+    margin: 0;
+    font-size: 0.9rem;
+    color: var(--muted);
+    line-height: 1.5;
+  }
+
+  .toast-dismiss {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    border: none;
+    background: none;
+    color: var(--muted);
+    font-size: 1.2rem;
+    cursor: pointer;
+    line-height: 1;
+    transition: color 160ms ease;
+  }
+
+  .toast-dismiss:hover {
+    color: var(--text);
+  }
+
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(18px);
+    }
+
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  @media (max-width: 640px) {
+    .signup {
+      grid-template-columns: 1fr;
+    }
+
+    .column {
+      gap: 18px;
+    }
+
+    .footer {
+      bottom: 20px;
+      right: 20px;
+    }
+
+    .toast {
+      bottom: 20px;
+      width: calc(100% - 40px);
+    }
+  }
+</style>
