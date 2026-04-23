@@ -14,7 +14,7 @@
     "seed:samples": "node scripts/seed-sample-transcripts.mjs"
   },
   "dependencies": {
-    "@astrojs/node": "^10.0.1",
+    "@astrojs/node": "^10.0.5",
     "astro": "^6.0.4",
     "convex": "^1.33.0",
     "dotenv": "^17.3.1",
